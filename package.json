@@ -1,18 +1,10 @@
 {
-  "name": "mah-aqileh-anonymous",
+  "name": "mah-aqileh",
   "version": "1.0.0",
   "private": true,
-  "description": "Mah Aqileh anonymous message website",
+  "description": "Anonymous message website for Mah Aqileh",
   "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "engines": { "node": ">=20" },
-  "dependencies": {
-    "better-sqlite3": "^11.8.1",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "helmet": "^8.0.0"
-  }
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": "22.x" },
+  "dependencies": { "express": "^4.21.2" }
 }

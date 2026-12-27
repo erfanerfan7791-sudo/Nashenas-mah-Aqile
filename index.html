@@ -3,66 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100d0f">
-  <meta name="description" content="ارسال پیام ناشناس به اعضای مه عقیله">
+  <meta name="theme-color" content="#090909">
   <title>مه عقیله | پیام ناشناس</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main class="shell">
-    <div class="glow glow-one"></div><div class="glow glow-two"></div>
     <header class="top">
-      <div class="brand-mark">مـه</div>
-      <span class="top-label">فضای پیام‌های ناشناس</span>
+      <div class="mark">مـه</div>
+      <p class="eyebrow">فضایی برای حرف‌های ناگفته</p>
+      <h1>مه <span>عقیله</span></h1>
+      <p class="intro">یک نفر را انتخاب کن و پیام ناشناست را برایش بفرست.</p>
     </header>
 
-    <section class="hero">
-      <div class="eyebrow"><span class="pulse"></span> یک پیام، بدون نام</div>
-      <h1>مه <span>عقیله</span></h1>
-      <p>یکی از اعضا رو انتخاب کن و حرفت رو ناشناس بفرست.</p>
-    </section>
-
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <span class="step">مرحله ۰۱</span>
-          <h2>گیرنده پیام رو انتخاب کن</h2>
+    <section class="panel" aria-labelledby="choose-title">
+      <h2 id="choose-title">پیامت برای کیه؟</h2>
+      <div class="people" id="people">
+        <button class="person" data-person="بشری">بشری</button>
+        <button class="person" data-person="سحاب">سحاب</button>
+        <button class="person" data-person="ساهره">ساهره</button>
+        <button class="person" data-person="بانوسپاهی">بانوسپاهی</button>
+        <button class="person" data-person="عقیله">عقیله</button>
+        <button class="person" data-person="آیه">آیه</button>
+      </div>
+      <form id="message-form">
+        <label for="message">پیام ناشناس</label>
+        <textarea id="message" maxlength="1500" rows="5" placeholder="هرچی دوست داری بنویس..." required></textarea>
+        <div class="form-foot">
+          <small id="count">۰ / ۱۵۰۰</small>
+          <button class="send" type="submit" id="send">ارسال پیام</button>
         </div>
-        <span class="counter">۶ عضو</span>
-      </div>
-      <div class="members" id="members">
-        <button class="member" type="button" data-member="بشری"><span class="member-icon">ب</span><span>بشری</span><i></i></button>
-        <button class="member" type="button" data-member="سحاب"><span class="member-icon">س</span><span>سحاب</span><i></i></button>
-        <button class="member" type="button" data-member="ساهره"><span class="member-icon">س</span><span>ساهره</span><i></i></button>
-        <button class="member" type="button" data-member="بانوسپاهی"><span class="member-icon">ب</span><span>بانوسپاهی</span><i></i></button>
-        <button class="member" type="button" data-member="عقیله"><span class="member-icon">ع</span><span>عقیله</span><i></i></button>
-        <button class="member" type="button" data-member="آیه"><span class="member-icon">آ</span><span>آیه</span><i></i></button>
-      </div>
-
-      <div class="section-head message-head">
-        <div>
-          <span class="step">مرحله ۰۲</span>
-          <h2>پیامت رو بنویس</h2>
-        </div>
-        <span class="counter" id="charCount">۰ / ۱۰۰۰</span>
-      </div>
-      <form id="messageForm">
-        <label class="sr-only" for="message">متن پیام</label>
-        <textarea id="message" maxlength="1000" placeholder="هرچی دوست داری بگو..." required></textarea>
-        <input class="trap" type="text" name="website" id="website" tabindex="-1" autocomplete="off">
-        <div class="privacy"><span>🔒</span> نام و اطلاعات هویتی تو در پیام کانال نمایش داده نمی‌شه.</div>
-        <button class="send" type="submit" id="sendButton"><span>ارسال ناشناس</span><b>←</b></button>
-        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+        <p class="privacy">نام و اطلاعات شخصی تو در پیام نمایش داده نمی‌شود.</p>
       </form>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
     </section>
-
-    <footer>
-      <span>MAH AQILEH</span>
-      <span>با احترام پیام بده؛ ناشناس بودن مسئولیت رو از بین نمی‌بره.</span>
-    </footer>
+    <footer>با احترام و مهربانی پیام بفرستیم <span>♥</span></footer>
   </main>
   <script src="/app.js"></script>
 </body>

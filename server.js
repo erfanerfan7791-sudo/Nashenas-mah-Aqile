@@ -1,115 +1,70 @@
-require("dotenv").config();
-
 const express = require("express");
-const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
-const Database = require("better-sqlite3");
-const path = require("path");
 const fs = require("fs");
+const path = require("path");
 
 const app = express();
 app.set("trust proxy", 1);
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "12kb" }));
-app.use(express.static(__dirname, { index: "index.html" }));
+app.use(express.json({limit:"20kb"}));
 
-const dataDir = path.join(__dirname, "data");
-fs.mkdirSync(dataDir, { recursive: true });
-const db = new Database(path.join(dataDir, "messages.db"));
-db.pragma("journal_mode = WAL");
-db.exec(`
-  CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    member TEXT NOT NULL,
-    message TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'queued',
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  )
-`);
+const ROOT = __dirname;
+const DATA_DIR = path.join(ROOT, "data");
+const DATA_FILE = path.join(DATA_DIR, "messages.json");
+const ALLOWED = new Set(["بشری","سحاب","ساهره","بانوسپاهی","عقیله","آیه"]);
+const recent = new Map();
 
-const members = ["بشری", "سحاب", "ساهره", "بانوسپاهی", "عقیله", "آیه"];
-const limiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: 5,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { ok: false, error: "لطفاً کمی صبر کن و بعد دوباره پیام بفرست." }
-});
+fs.mkdirSync(DATA_DIR, {recursive:true});
+if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, "[]", "utf8");
 
-function cleanText(value) {
-  return String(value || "").replace(/\u0000/g, "").trim();
+function readMessages() {
+  try { return JSON.parse(fs.readFileSync(DATA_FILE, "utf8")); }
+  catch { return []; }
+}
+function writeMessages(rows) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(rows, null, 2), "utf8");
 }
 
-async function sendToEitaa(text) {
-  const token = process.env.EITAAYAR_TOKEN;
+app.use(express.static(ROOT, {index:"index.html"}));
+app.get("/api/health", (_req,res) => res.json({ok:true}));
+
+app.post("/api/messages", async (req,res) => {
+  const recipient = String(req.body?.recipient || "").trim();
+  const message = String(req.body?.message || "").trim();
+  const ip = req.ip || "unknown";
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const attempts = (recent.get(ip) || []).filter(t => now - t < windowMs);
+  if (attempts.length >= 5) return res.status(429).json({error:"تعداد پیام‌ها زیاد است؛ کمی بعد دوباره تلاش کن."});
+  if (!ALLOWED.has(recipient)) return res.status(400).json({error:"گیرنده انتخاب‌شده معتبر نیست."});
+  if (message.length < 2 || message.length > 1500) return res.status(400).json({error:"متن پیام باید بین ۲ تا ۱۵۰۰ کاراکتر باشد."});
+  if (!process.env.EITAA_TOKEN) return res.status(503).json({error:"ارسال پیام هنوز روی سرور تنظیم نشده است."});
+
+  attempts.push(now);
+  recent.set(ip, attempts);
+  const code = Math.random().toString(36).slice(2,8).toUpperCase();
+  const record = {code, recipient, message, createdAt:new Date().toISOString()};
+  const rows = readMessages();
+  rows.push(record);
+  writeMessages(rows);
+
   const chatId = process.env.EITAA_CHAT_ID || "11346038";
-  if (!token || token === "put_your_token_here") {
-    throw new Error("EITAAYAR_TOKEN تنظیم نشده است.");
-  }
-
-  const endpoint = `https://eitaayar.ir/api/${encodeURIComponent(token)}/sendMessage`;
-  const body = new URLSearchParams({ chat_id: chatId, text });
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-    signal: AbortSignal.timeout(15000)
-  });
-
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.ok === false) {
-    throw new Error("ارسال پیام به ایتا ناموفق بود.");
-  }
-  return result;
-}
-
-app.get("/api/health", (_req, res) => res.json({ ok: true }));
-
-app.post("/api/messages", limiter, async (req, res) => {
-  const member = cleanText(req.body?.member);
-  const message = cleanText(req.body?.message);
-  const website = cleanText(req.body?.website); // honeypot
-
-  if (website) return res.json({ ok: true });
-  if (!members.includes(member)) {
-    return res.status(400).json({ ok: false, error: "لطفاً یکی از اعضا را انتخاب کن." });
-  }
-  if (message.length < 2) {
-    return res.status(400).json({ ok: false, error: "پیامت خیلی کوتاهه." });
-  }
-  if (message.length > 1000) {
-    return res.status(400).json({ ok: false, error: "پیام نباید بیشتر از ۱۰۰۰ نویسه باشه." });
-  }
-
-  const insert = db.prepare(
-    "INSERT INTO messages (member, message, status) VALUES (?, ?, 'sending')"
-  ).run(member, message);
-  const id = Number(insert.lastInsertRowid);
-  const outgoing =
-    `📩 پیام ناشناس جدید\n` +
-    `👤 گیرنده: ${member}\n` +
-    `🆔 کد پیگیری: MA-${id}\n\n` +
-    `${message}\n\n` +
-    `#مه_عقیله`;
-
+  const text = `📩 پیام ناشناس جدید\n\n👤 گیرنده: ${recipient}\n📝 پیام:\n${message}\n\n🔖 کد پیگیری: ${code}\n#مه_عقیله`;
   try {
-    await sendToEitaa(outgoing);
-    db.prepare("UPDATE messages SET status = 'sent' WHERE id = ?").run(id);
-    return res.json({ ok: true, message: "پیامت با موفقیت ارسال شد ❤️" });
-  } catch (error) {
-    console.error("Eitaa send failed:", error.message);
-    db.prepare("UPDATE messages SET status = 'failed' WHERE id = ?").run(id);
-    return res.status(502).json({
-      ok: false,
-      error: "پیام ثبت شد، اما ارسال به کانال انجام نشد. لطفاً بعداً دوباره تلاش کن."
+    const body = new URLSearchParams({chat_id:chatId, text});
+    const response = await fetch(`https://eitaayar.ir/api/${encodeURIComponent(process.env.EITAA_TOKEN)}/sendMessage`, {
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body
     });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok === false) {
+      return res.status(502).json({error:"ارسال به ایتایار ناموفق بود؛ مدیر باید تنظیمات ربات را بررسی کند."});
+    }
+    return res.json({ok:true, code});
+  } catch (error) {
+    return res.status(502).json({error:"ارتباط با سرویس ایتایار برقرار نشد."});
   }
 });
 
-app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-
-const port = Number(process.env.PORT || 10000);
-app.listen(port, () => console.log(`Mah Aqileh is running on ${port}`));
+app.get("*", (req,res) => res.sendFile(path.join(ROOT,"index.html")));
+const port = process.env.PORT || 10000;
+app.listen(port, () => console.log(`Mah Aqileh listening on ${port}`));

@@ -7,8 +7,8 @@ services:
     startCommand: npm start
     envVars:
       - key: NODE_VERSION
-        value: 20
-      - key: EITAAYAR_TOKEN
+        value: 22
+      - key: EITAA_TOKEN
         sync: false
       - key: EITAA_CHAT_ID
         value: "11346038"

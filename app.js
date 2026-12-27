@@ -1,66 +1,54 @@
-const memberButtons = [...document.querySelectorAll(".member")];
-const messageInput = document.getElementById("message");
-const charCount = document.getElementById("charCount");
-const form = document.getElementById("messageForm");
-const sendButton = document.getElementById("sendButton");
-const notice = document.getElementById("notice");
-let selectedMember = "";
+const people = document.querySelectorAll(".person");
+const form = document.getElementById("message-form");
+const message = document.getElementById("message");
+const count = document.getElementById("count");
+const statusBox = document.getElementById("status");
+const send = document.getElementById("send");
+let selectedPerson = "";
 
-const persianDigits = value => String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
-
-memberButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    selectedMember = button.dataset.member;
-    memberButtons.forEach(item => item.classList.toggle("selected", item === button));
-    notice.textContent = "";
-    notice.className = "notice";
-  });
+const digits = value => String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+message.addEventListener("input", () => {
+  count.textContent = `${digits(message.value.length)} / ۱۵۰۰`;
 });
-
-messageInput.addEventListener("input", () => {
-  charCount.textContent = `${persianDigits(messageInput.value.length)} / ۱۰۰۰`;
-});
-
+people.forEach(button => button.addEventListener("click", () => {
+  people.forEach(item => item.classList.remove("active"));
+  button.classList.add("active");
+  selectedPerson = button.dataset.person;
+  statusBox.textContent = "";
+  statusBox.className = "status";
+}));
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  notice.className = "notice";
-  if (!selectedMember) {
-    notice.textContent = "اول یکی از اعضا رو انتخاب کن.";
-    notice.classList.add("error");
+  statusBox.className = "status";
+  if (!selectedPerson) {
+    statusBox.textContent = "اول یکی از اعضا را انتخاب کن.";
     return;
   }
-  const message = messageInput.value.trim();
-  if (message.length < 2) {
-    notice.textContent = "لطفاً پیام کامل‌تری بنویس.";
-    notice.classList.add("error");
+  const text = message.value.trim();
+  if (text.length < 2) {
+    statusBox.textContent = "پیامت خیلی کوتاهه؛ کمی بیشتر بنویس.";
     return;
   }
-
-  sendButton.disabled = true;
-  sendButton.querySelector("span").textContent = "در حال ارسال...";
+  send.disabled = true;
+  send.textContent = "در حال ارسال...";
   try {
     const response = await fetch("/api/messages", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        member: selectedMember,
-        message,
-        website: document.getElementById("website").value
-      })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({recipient:selectedPerson, message:text})
     });
     const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || "ارسال انجام نشد.");
-    notice.textContent = data.message;
-    notice.classList.add("success");
-    messageInput.value = "";
-    charCount.textContent = "۰ / ۱۰۰۰";
-    selectedMember = "";
-    memberButtons.forEach(item => item.classList.remove("selected"));
+    if (!response.ok) throw new Error(data.error || "ارسال پیام انجام نشد.");
+    statusBox.textContent = "پیامت با موفقیت ارسال شد. ممنون ازت ❤️";
+    statusBox.className = "status success";
+    message.value = "";
+    count.textContent = "۰ / ۱۵۰۰";
+    people.forEach(item => item.classList.remove("active"));
+    selectedPerson = "";
   } catch (error) {
-    notice.textContent = error.message || "خطا در ارتباط با سرور.";
-    notice.classList.add("error");
+    statusBox.textContent = error.message || "ارتباط با سرور برقرار نشد.";
   } finally {
-    sendButton.disabled = false;
-    sendButton.querySelector("span").textContent = "ارسال ناشناس";
+    send.disabled = false;
+    send.textContent = "ارسال پیام";
   }
 });
